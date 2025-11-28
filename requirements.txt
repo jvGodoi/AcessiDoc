@@ -1,0 +1,10 @@
+Flask
+gunicorn
+langdetect
+edge-tts
+PyPDF2
+python-docx
+pypdfium2
+PyMuPDF
+pytesseract
+Pillow

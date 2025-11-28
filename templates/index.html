@@ -1,0 +1,696 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=Roboto:wght@400;500;600;700&display=swap"
+    rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/acessibilidade.css') }}" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/modo-escuro.css') }}" />
+  <link rel="shortcut icon" href="{{ url_for('static', filename='img/favicon.ico') }}" type="image/x-icon">
+  <title>AcessiDoc</title>
+</head>
+
+<body>
+  <header>
+    <div class="cabecalho">
+      <div class="marca">
+        <a id="marca-link" href="/" aria-label="AcessiDoc, voltar para a página inicial">
+          <h1>Acessi<span>Doc.</span></h1>
+        </a>
+      </div>
+      <div class="cabecalho-tema" id="trocarTema" role="switch" aria-label="Alternar entre tema claro e escuro"
+        aria-checked="false" tabindex="0">
+        <div class="cabecalho-tema-slider" aria-hidden="true">☀️</div>
+      </div>
+  </header>
+
+  <main>
+    <section class="container-upload" aria-labelledby="upload-instrucao">
+      <section class="conversao-container" aria-labelledby="titulo-conversao" aria-describedby="ajuda-conversao">
+        <h2 id="titulo-conversao">Conversor de arquivo de texto para áudio</h2>
+      </section>
+      <div class="bloco-arquivo">
+        <!-- input fica visualmente oculto, mas acessível -->
+        <input type="file" id="entrada-arquivo" class="entrada-arquivo" accept=".pdf,.docx,.txt"
+          aria-describedby="upload-instrucao formatos-aceitos"
+          aria-label="Selecionar arquivo para conversão. Aceita PDF, DOCX, TXT.">
+
+        <label for="entrada-arquivo" class="caixa-upload" id="zona-soltar" tabindex="0"
+          aria-label="Caixa de upload. Clique para selecionar ou arraste e solte seu arquivo.">
+          <img src="{{ url_for('static', filename='img/upload.png') }}" class="icone-upload" alt="" aria-hidden="true">
+
+          <p id="upload-instrucao">
+            Arraste e solte o arquivo<br>
+            ou <span class="clique">Clique para selecionar</span>
+          </p>
+
+          <span id="formatos-aceitos" class="formatos-aceitos" role="note">
+            Formatos aceitos: <b>PDF, DOCX, TXT</b> (máx. 40&nbsp;MB)
+          </span>
+
+          <!-- feedback dinâmico para leitores de tela -->
+          <span id="upload-feedback" class="sr-only" aria-live="polite"></span>
+        </label>
+      </div>
+
+      <div class="bloco-anexo" id="info-anexo" tabindex="0" role="region" aria-label="Informações do anexo">
+        <h4>Nenhum Arquivo Selecionado</h4>
+      </div>
+
+      <div class="bloco-voz">
+        <fieldset class="voz-genero">
+          <legend id="voz-legend" class="voz-genero-titulo">Converter na voz:</legend>
+
+          <div class="voz-genero-opcoes" role="radiogroup" aria-labelledby="voz-legend">
+            <label class="voz-genero-rotulo" for="voz-masculina">
+              <input type="radio" id="voz-masculina" name="preferred_gender" value="Male" checked>
+              <span>Masculina</span>
+            </label>
+
+            <label class="voz-genero-rotulo" for="voz-feminina">
+              <input type="radio" id="voz-feminina" name="preferred_gender" value="Female">
+              <span>Feminina</span>
+            </label>
+          </div>
+        </fieldset>
+      </div>
+
+
+      <div class="bloco-converter">
+        <button type="button" class="botao botao-converter" aria-label="Converter arquivo selecionado">
+          Converter
+          <img src="{{ url_for('static', filename='icones/convert.svg') }}" class="icone-audio" alt=""
+            aria-hidden="true">
+        </button>
+
+        <button type="button" id="btn-falar" class="botao botao-voz" aria-pressed="false"
+          aria-label="Ativar comando por voz. Diga: 'Selecionar arquivo' ou 'Converter'.">
+          Falar
+          <img src="{{ url_for('static', filename='icones/mic.svg') }}" class="icone-audio" alt="" aria-hidden="true">
+        </button>
+
+        <div class="status-wrap" aria-live="polite" aria-atomic="true">
+          <div id="status-conversao"></div>
+          <div id="status-voz"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="secao-player" style="display:none" class="tocador-audio" aria-label="Reprodutor de áudio">
+      <p class="rotulo-audio">Ouça abaixo o áudio convertido.</p>
+      <div class="caixa-audio">
+        <div class="info-audio">
+          <img src="{{ url_for('static', filename='icones/audio.svg') }}" class="icone-audio" alt="" aria-hidden="true">
+          <div>
+            <h4 class="titulo-audio" id="nome-audio">Nome do Arquivo</h4>
+            <div class="meta-audio" id="meta-audio">
+              <span>Voz</span>
+              <span class="separador" aria-hidden="true"></span>
+              <span>Idioma</span>
+            </div>
+          </div>
+        </div>
+
+        <audio id="elemento-audio" preload="metadata" playsinline aria-label="Áudio convertido"></audio>
+        <div class="controle-tempo">
+          <span id="tempo-inicial" aria-label="Tempo inicial">00:00</span>
+          <input type="range" id="barra-progresso" value="0" step="any" aria-label="Progresso do áudio">
+          <span id="tempo-final" aria-label="Tempo final">00:00</span>
+        </div>
+
+        <div class="botoes-audio">
+          <button id="botao-repetir" class="botao botao-repetir" aria-pressed="false"
+            aria-label="Ativar repetir reprodução">
+            <img src="{{ url_for('static', filename='icones/repetir.svg') }}" alt="" aria-hidden="true">Repetir
+          </button>
+
+          <button id="botao-ouvir" class="botao botao-ouvir" aria-label="Tocar ou pausar áudio">
+            <img src="{{ url_for('static', filename='icones/fone.svg') }}" alt="" aria-hidden="true">Ouvir
+          </button>
+
+          <div class="controle-volume">
+            <img id="icone-volume" src="{{ url_for('static', filename='icones/volume.svg') }}" alt="Estado do volume"
+              style="cursor:pointer">
+            <input type="range" id="volume" min="0" max="1" step="0.1" value="1" aria-label="Controle de volume">
+          </div>
+        </div>
+      </div>
+
+      <p class="rotulo-download">Baixe-o para ouvir em qualquer lugar.</p>
+      <a id="link-download" href="#" download class="botao botao-download" data-convertido="false"
+        aria-label="Baixar áudio convertido">
+        <img src="{{ url_for('static', filename='icones/download.svg') }}" alt="" aria-hidden="true">Baixar Áudio
+      </a>
+    </section>
+
+    <div id="sobreposicao-conversao" style="display:none" role="dialog" aria-modal="true"
+      aria-label="Convertendo arquivo">
+      <div class="caixa-modal">
+        <div class="progresso-topo" aria-hidden="true">
+          <div id="conversao-topo-fill" class="progresso-topo-fill" style="width:0%"></div>
+        </div>
+
+        <p id="conversao-descricao">
+          <img src="{{ url_for('static', filename='icones/tempo.svg') }}" alt="" aria-hidden="true">
+          O arquivo está sendo convertido...
+        </p>
+
+        <div class="progresso" role="progressbar" aria-labelledby="conversao-descricao" aria-valuemin="0"
+          aria-valuemax="100" aria-valuenow="0" id="conversao-progressbar">
+          <div class="progresso-trilha">
+            <div id="conversao-fill" class="progresso-preenchimento" style="width:0%"></div>
+          </div>
+          <div class="progresso-rotulo">
+            <strong><span id="conversao-percentual">0</span>%</strong>
+            <span id="conversao-etapa">Iniciando…</span>
+          </div>
+        </div>
+
+        <div class="progresso-footer" style="margin-top:1rem; display:flex; gap:.75rem; justify-content:flex-end;">
+          <button type="button" id="btnConvCancel" class="btn-cancel" aria-label="Cancelar conversão em andamento">
+            Cancelar
+          </button>
+
+          <span id="cancel-status" class="sr-only" aria-live="polite"></span>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <div id="toast-container" aria-live="polite" aria-atomic="true"></div>
+
+  <script type="module" src="{{ url_for('static', filename='js/main.js') }}"></script>
+  <script type="module" src="{{ url_for('static', filename='js/voice-control.js') }}"></script>
+
+  <section class="ac-panel is-collapsed" aria-labelledby="ac-title">
+    <button id="ac-fab" class="ac-fab" type="button" aria-controls="ac-content" aria-expanded="false"
+      aria-label="Abrir ou fechar menu de acessibilidade">
+      <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
+        <path fill="#fff" d="M11.99 2a2 2 0 1 0 0 4a2 2 0 0 0 0-4zM4 7h16v2h-6v13h-4V9H4z" />
+      </svg>
+    </button>
+
+    <h2 id="ac-title" class="sr-only">Menu de Acessibilidade</h2>
+
+    <div id="ac-content" class="ac-content">
+      <div class="ac-block">
+        <h3 class="ac-heading">FONTE</h3>
+        <div class="ac-row">
+          <div class="ac-ddwrap">
+            <button type="button" class="ac-dd" aria-haspopup="listbox" aria-expanded="false">
+              <span>Tamanho</span><span class="ac-caret" aria-hidden="true"></span>
+            </button>
+            <div class="ac-menu" role="listbox" aria-label="Tamanho da fonte">
+              <button role="option" class="ac-menu__item">1.25x</button>
+              <button role="option" class="ac-menu__item">1.50x</button>
+              <button role="option" class="ac-menu__item">2x</button>
+            </div>
+          </div>
+
+          <div class="ac-ddwrap">
+            <button type="button" class="ac-dd" aria-haspopup="listbox" aria-expanded="false">
+              <span>Espaçamento entre linhas</span><span class="ac-caret" aria-hidden="true"></span>
+            </button>
+            <div class="ac-menu" role="listbox" aria-label="Espaçamento entre linhas">
+              <button role="option" class="ac-menu__item">1.25x</button>
+              <button role="option" class="ac-menu__item">1.50x</button>
+              <button role="option" class="ac-menu__item">2x</button>
+            </div>
+          </div>
+          <div class="ac-ddwrap">
+            <button type="button" class="ac-dd" aria-haspopup="listbox" aria-expanded="false">
+              <span>Espaçamento entre letras</span><span class="ac-caret" aria-hidden="true"></span>
+            </button>
+            <div class="ac-menu" role="listbox" aria-label="Espaçamento entre letras">
+              <button role="option" class="ac-menu__item">1.25x</button>
+              <button role="option" class="ac-menu__item">1.50x</button>
+              <button role="option" class="ac-menu__item">2x</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="ac-block">
+        <h3 class="ac-heading">NAVEGAÇÃO</h3>
+        <div class="ac-row">
+          <div class="ac-ddwrap ac-grow">
+            <button type="button" class="ac-dd" aria-haspopup="listbox" aria-expanded="false">
+              <span>Leitor de Tela</span><span class="ac-caret" aria-hidden="true"></span>
+            </button>
+            <div class="ac-menu" role="listbox" aria-label="Leitor de Tela">
+              <button role="option" class="ac-menu__item">Ativar</button>
+              <button role="option" class="ac-menu__item">Desativar</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="ac-block">
+        <h3 class="ac-heading">ATALHOS e COMANDOS</h3>
+
+        <details class="acc-card">
+          <summary class="acc-card__summary" tabindex="0" aria-controls="acc-list-atalhos" aria-expanded="true">
+            <span class="acc-card__title">ATALHOS DO TECLADO</span><span class="acc-card__chev"
+              aria-hidden="true">▾</span>
+          </summary>
+          <div id="acc-list-atalhos" class="acc-card__body">
+            <div class="acc-grid" role="list" aria-label="Lista de atalhos do teclado">
+              <!-- Abrir/Fechar menu -->
+              <article class="acc-item" role="listitem" tabindex="0"
+                aria-label="Abrir ou fechar menu de acessibilidade. Ctrl ou Command mais Alt mais A">
+                <div class="acc-item__acao">Abrir/Fechar menu de acessibilidade</div>
+                <div class="acc-item__kbd"><kbd class="acc-kbd">Ctrl</kbd>+<kbd class="acc-kbd">Alt</kbd>+<kbd
+                    class="acc-kbd">A</kbd></div>
+                <br>ou<br>
+                <div class="acc-item__kbd"><kbd class="acc-kbd">Command</kbd>+<kbd class="acc-kbd">Alt</kbd>+<kbd
+                    class="acc-kbd">A</kbd></div>
+              </article>
+
+              <!-- Upload / selecionar arquivo -->
+              <article class="acc-item" role="listitem" tabindex="0"
+                aria-label="Upload ou selecionar arquivo. Ctrl ou Command mais Alt mais U">
+                <div class="acc-item__acao">Upload / selecionar arquivo</div>
+                <div class="acc-item__kbd"><kbd class="acc-kbd">Ctrl</kbd>+<kbd class="acc-kbd">Alt</kbd>+<kbd
+                    class="acc-kbd">U</kbd></div>
+                <br>ou<br>
+                <div class="acc-item__kbd"><kbd class="acc-kbd">Command</kbd>+<kbd class="acc-kbd">Alt</kbd>+<kbd
+                    class="acc-kbd">U</kbd></div>
+              </article>
+              <article class="acc-item" role="listitem" tabindex="0"
+                aria-label="Falar. Ctrl ou Command mais Alt mais V">
+                <div class="acc-item__acao">Falar</div>
+                <div class="acc-item__kbd"><kbd class="acc-kbd">Ctrl</kbd>+<kbd class="acc-kbd">Alt</kbd>+<kbd
+                    class="acc-kbd">V</kbd></div>
+                <br>ou<br>
+                <div class="acc-item__kbd"><kbd class="acc-kbd">Command</kbd>+<kbd class="acc-kbd">Alt</kbd>+<kbd
+                    class="acc-kbd">V</kbd></div>
+              </article>
+              <article class="acc-item" role="listitem" tabindex="0"
+                aria-label="Falar. Ctrl ou Command mais Alt mais I">
+                <div class="acc-item__acao">Alterar Voz da Conversão</div>
+                <div class="acc-item__kbd"><kbd class="acc-kbd">Ctrl</kbd>+<kbd class="acc-kbd">Alt</kbd>+<kbd
+                    class="acc-kbd">H</kbd></div>
+                <br>ou<br>
+                <div class="acc-item__kbd"><kbd class="acc-kbd">Command</kbd>+<kbd class="acc-kbd">Alt</kbd>+<kbd
+                    class="acc-kbd">H</kbd></div>
+              </article>
+              <!-- Falar -->
+              <article class="acc-item" role="listitem" tabindex="0"
+                aria-label="Converter. Ctrl ou Command mais Alt mais Enter">
+                <div class="acc-item__acao">Converter</div>
+                <div class="acc-item__kbd"><kbd class="acc-kbd">Ctrl</kbd>+<kbd class="acc-kbd">Alt</kbd>+<kbd
+                    class="acc-kbd">Enter</kbd></div>
+                <br>ou<br>
+                <div class="acc-item__kbd"><kbd class="acc-kbd">Command</kbd>+<kbd class="acc-kbd">Alt</kbd>+<kbd
+                    class="acc-kbd">Enter</kbd></div>
+              </article>
+              <article class="acc-item" role="listitem" tabindex="0"
+                aria-label="Converter. Ctrl ou Command mais Alt mais X">
+                <div class="acc-item__acao">Cancelar Conversão</div>
+                <div class="acc-item__kbd"><kbd class="acc-kbd">Ctrl</kbd>+<kbd class="acc-kbd">Alt</kbd>+<kbd
+                    class="acc-kbd">X</kbd></div>
+                <br>ou<br>
+                <div class="acc-item__kbd"><kbd class="acc-kbd">Command</kbd>+<kbd class="acc-kbd">Alt</kbd>+<kbd
+                    class="acc-kbd">X</kbd></div>
+              </article>
+
+              <!-- Remover anexo e ir para Início -->
+              <article class="acc-item" role="listitem" tabindex="0"
+                aria-label="Remover anexo e ir para início. Ctrl ou Command mais Alt mais J">
+                <div class="acc-item__acao">Remover anexo e ir para Início</div>
+                <div class="acc-item__kbd"><kbd class="acc-kbd">Ctrl</kbd>+<kbd class="acc-kbd">Alt</kbd>+<kbd
+                    class="acc-kbd">J</kbd></div>
+                <br>ou<br>
+                <div class="acc-item__kbd"><kbd class="acc-kbd">Command</kbd>+<kbd class="acc-kbd">Alt</kbd>+<kbd
+                    class="acc-kbd">J</kbd></div>
+              </article>
+
+              <!-- Play/Pause -->
+              <article class="acc-item" role="listitem" tabindex="0"
+                aria-label="Play ou Pause. Ctrl ou Command mais Alt mais K">
+                <div class="acc-item__acao">Play/Pause</div>
+                <div class="acc-item__kbd"><kbd class="acc-kbd">Ctrl</kbd>+<kbd class="acc-kbd">Alt</kbd>+<kbd
+                    class="acc-kbd">K</kbd></div>
+                <br>ou<br>
+                <div class="acc-item__kbd"><kbd class="acc-kbd">Command</kbd>+<kbd class="acc-kbd">Alt</kbd>+<kbd
+                    class="acc-kbd">K</kbd></div>
+              </article>
+
+              <!-- Silenciar (mute) -->
+              <article class="acc-item" role="listitem" tabindex="0"
+                aria-label="Silenciar som. Ctrl ou Command mais Alt mais M">
+                <div class="acc-item__acao">Silenciar</div>
+                <div class="acc-item__kbd"><kbd class="acc-kbd">Ctrl</kbd>+<kbd class="acc-kbd">Alt</kbd>+<kbd
+                    class="acc-kbd">M</kbd></div>
+                <br>ou<br>
+                <div class="acc-item__kbd"><kbd class="acc-kbd">Command</kbd>+<kbd class="acc-kbd">Alt</kbd>+<kbd
+                    class="acc-kbd">M</kbd></div>
+              </article>
+
+              <!-- Aumentar volume -->
+              <article class="acc-item" role="listitem" tabindex="0"
+                aria-label="Aumentar volume. Ctrl ou Command mais Alt mais seta para cima">
+                <div class="acc-item__acao">Aumentar volume</div>
+                <div class="acc-item__kbd"><kbd class="acc-kbd">Ctrl</kbd>+<kbd class="acc-kbd">Alt</kbd>+<kbd
+                    class="acc-kbd">Seta para Cima</kbd></div>
+                <br>ou<br>
+                <div class="acc-item__kbd"><kbd class="acc-kbd">Command</kbd>+<kbd class="acc-kbd">Alt</kbd>+<kbd
+                    class="acc-kbd">Seta para Cima</kbd></div>
+              </article>
+
+              <!-- Diminuir volume -->
+              <article class="acc-item" role="listitem" tabindex="0"
+                aria-label="Diminuir volume. Ctrl ou Command mais Alt mais seta para baixo">
+                <div class="acc-item__acao">Diminuir volume</div>
+                <div class="acc-item__kbd"><kbd class="acc-kbd">Ctrl</kbd>+<kbd class="acc-kbd">Alt</kbd>+<kbd
+                    class="acc-kbd">Seta para Baixo</kbd></div>
+                <br>ou<br>
+                <div class="acc-item__kbd"><kbd class="acc-kbd">Command</kbd>+<kbd class="acc-kbd">Alt</kbd>+<kbd
+                    class="acc-kbd">Seta para Baixo</kbd></div>
+              </article>
+
+              <!-- Repetir/Loop -->
+              <article class="acc-item" role="listitem" tabindex="0"
+                aria-label="Repetir ou Loop. Ctrl ou Command mais Alt mais R">
+                <div class="acc-item__acao">Repetir/Loop</div>
+                <div class="acc-item__kbd"><kbd class="acc-kbd">Ctrl</kbd>+<kbd class="acc-kbd">Alt</kbd>+<kbd
+                    class="acc-kbd">R</kbd></div>
+                <br>ou<br>
+                <div class="acc-item__kbd"><kbd class="acc-kbd">Command</kbd>+<kbd class="acc-kbd">Alt</kbd>+<kbd
+                    class="acc-kbd">R</kbd></div>
+              </article>
+
+              <!-- Baixar áudio -->
+              <article class="acc-item" role="listitem" tabindex="0"
+                aria-label="Baixar áudio. Ctrl ou Command mais Alt mais B">
+                <div class="acc-item__acao">Baixar áudio</div>
+                <div class="acc-item__kbd"><kbd class="acc-kbd">Ctrl</kbd>+<kbd class="acc-kbd">Alt</kbd>+<kbd
+                    class="acc-kbd">B</kbd></div>
+                <br>ou<br>
+                <div class="acc-item__kbd"><kbd class="acc-kbd">Command</kbd>+<kbd class="acc-kbd">Alt</kbd>+<kbd
+                    class="acc-kbd">B</kbd></div>
+              </article>
+              <article class="acc-item" role="listitem" tabindex="0"
+                aria-label="Alterar Tema do Site. Ctrl ou Command mais Alt mais T">
+                <div class="acc-item__acao">Alterar Tema</div>
+                <div class="acc-item__kbd"><kbd class="acc-kbd">Ctrl</kbd>+<kbd class="acc-kbd">Alt</kbd>+<kbd
+                    class="acc-kbd">T</kbd></div>
+                <br>ou<br>
+                <div class="acc-item__kbd"><kbd class="acc-kbd">Command</kbd>+<kbd class="acc-kbd">Alt</kbd>+<kbd
+                    class="acc-kbd">T</kbd></div>
+              </article>
+              <article class="acc-item" role="listitem" tabindex="0"
+                aria-label="Alterar Tema do Site. Ctrl ou Command mais Alt mais T">
+                <div class="acc-item__acao">Avançar +5 Segundos</div>
+                <div class="acc-item__kbd"><kbd class="acc-kbd">Ctrl</kbd>+<kbd class="acc-kbd">Alt</kbd>+<kbd
+                    class="acc-kbd">.</kbd></div>
+                <br>ou<br>
+                <div class="acc-item__kbd"><kbd class="acc-kbd">Command</kbd>+<kbd class="acc-kbd">Alt</kbd>+<kbd
+                    class="acc-kbd">.</kbd></div>
+              </article>
+              <article class="acc-item" role="listitem" tabindex="0"
+                aria-label="Alterar Tema do Site. Ctrl ou Command mais Alt mais T">
+                <div class="acc-item__acao">Retroceder -5 Segundos</div>
+                <div class="acc-item__kbd"><kbd class="acc-kbd">Ctrl</kbd>+<kbd class="acc-kbd">Alt</kbd>+<kbd
+                    class="acc-kbd">,</kbd></div>
+                <br>ou<br>
+                <div class="acc-item__kbd"><kbd class="acc-kbd">Command</kbd>+<kbd class="acc-kbd">Alt</kbd>+<kbd
+                    class="acc-kbd">,</kbd></div>
+              </article>
+              <article class="acc-item" role="listitem" tabindex="0"
+                aria-label="Alterar Tema do Site. Ctrl ou Command mais Alt mais T">
+                <div class="acc-item__acao">Ativar Leitor de Tela AcessiDoc</div>
+                <div class="acc-item__kbd"><kbd class="acc-kbd">Ctrl</kbd>+<kbd class="acc-kbd">Alt</kbd>+<kbd
+                    class="acc-kbd">W</kbd></div>
+                <br>ou<br>
+                <div class="acc-item__kbd"><kbd class="acc-kbd">Command</kbd>+<kbd class="acc-kbd">Alt</kbd>+<kbd
+                    class="acc-kbd">W</kbd></div>
+              </article>
+              <article class="acc-item" role="listitem" tabindex="0"
+                aria-label="Alterar Tema do Site. Ctrl ou Command mais Alt mais T">
+                <div class="acc-item__acao">Desativar Leitor de Tela AcessiDoc</div>
+                <div class="acc-item__kbd"><kbd class="acc-kbd">Ctrl</kbd>+<kbd class="acc-kbd">Alt</kbd>+<kbd
+                    class="acc-kbd">E</kbd></div>
+                <br>ou<br>
+                <div class="acc-item__kbd"><kbd class="acc-kbd">Command</kbd>+<kbd class="acc-kbd">Alt</kbd>+<kbd
+                    class="acc-kbd">E</kbd></div>
+              </article>
+              <article class="acc-item" role="listitem" tabindex="0"
+                aria-label="Alterar Tema do Site. Ctrl ou Command mais Alt mais T">
+                <div class="acc-item__acao">Aumentar Tamanho da Fonte</div>
+                <div class="acc-item__kbd"><kbd class="acc-kbd">Ctrl</kbd>+<kbd class="acc-kbd">Alt</kbd>+<kbd
+                    class="acc-kbd">+</kbd></div>
+                <br>ou<br>
+                <div class="acc-item__kbd"><kbd class="acc-kbd">Command</kbd>+<kbd class="acc-kbd">Alt</kbd>+<kbd
+                    class="acc-kbd">+</kbd></div>
+              </article>
+              <article class="acc-item" role="listitem" tabindex="0"
+                aria-label="Alterar Tema do Site. Ctrl ou Command mais Alt mais T">
+                <div class="acc-item__acao">Diminuir Tamanho da Fonte</div>
+                <div class="acc-item__kbd"><kbd class="acc-kbd">Ctrl</kbd>+<kbd class="acc-kbd">Alt</kbd>+<kbd
+                    class="acc-kbd">-</kbd></div>
+                <br>ou<br>
+                <div class="acc-item__kbd"><kbd class="acc-kbd">Command</kbd>+<kbd class="acc-kbd">Alt</kbd>+<kbd
+                    class="acc-kbd">-</kbd></div>
+              </article>
+              <article class="acc-item" role="listitem" tabindex="0"
+                aria-label="Alterar Tema do Site. Ctrl ou Command mais Alt mais T">
+                <div class="acc-item__acao">Aumentar Espaçamento Entre Linhas</div>
+                <div class="acc-item__kbd"><kbd class="acc-kbd">Ctrl</kbd>+<kbd class="acc-kbd">Alt</kbd>+<kbd
+                    class="acc-kbd">Seta da Direita</kbd></div>
+                <br>ou<br>
+                <div class="acc-item__kbd"><kbd class="acc-kbd">Command</kbd>+<kbd class="acc-kbd">Alt</kbd>+<kbd
+                    class="acc-kbd">Seta da Direita</kbd></div>
+              </article>
+              <article class="acc-item" role="listitem" tabindex="0"
+                aria-label="Alterar Tema do Site. Ctrl ou Command mais Alt mais T">
+                <div class="acc-item__acao">Diminuir Espaçamento Entre Linhas</div>
+                <div class="acc-item__kbd"><kbd class="acc-kbd">Ctrl</kbd>+<kbd class="acc-kbd">Alt</kbd>+<kbd
+                    class="acc-kbd">Seta da Esquerda</kbd></div>
+                <br>ou<br>
+                <div class="acc-item__kbd"><kbd class="acc-kbd">Command</kbd>+<kbd class="acc-kbd">Alt</kbd>+<kbd
+                    class="acc-kbd">Seta da Esquerda</kbd></div>
+              </article>
+              <article class="acc-item" role="listitem" tabindex="0"
+                aria-label="Alterar Tema do Site. Ctrl ou Command mais Alt mais T">
+                <div class="acc-item__acao">Aumentar Espaçamento Entre Letras</div>
+                <div class="acc-item__kbd"><kbd class="acc-kbd">Ctrl</kbd>+<kbd class="acc-kbd">Alt</kbd>+<kbd
+                    class="acc-kbd">2</kbd></div>
+                <br>ou<br>
+                <div class="acc-item__kbd"><kbd class="acc-kbd">Command</kbd>+<kbd class="acc-kbd">Alt</kbd>+<kbd
+                    class="acc-kbd">2</kbd></div>
+              </article>
+              <article class="acc-item" role="listitem" tabindex="0"
+                aria-label="Alterar Tema do Site. Ctrl ou Command mais Alt mais T">
+                <div class="acc-item__acao">Diminuir Espaçamento Entre Letras</div>
+                <div class="acc-item__kbd"><kbd class="acc-kbd">Ctrl</kbd>+<kbd class="acc-kbd">Alt</kbd>+<kbd
+                    class="acc-kbd">1</kbd></div>
+                <br>ou<br>
+                <div class="acc-item__kbd"><kbd class="acc-kbd">Command</kbd>+<kbd class="acc-kbd">Alt</kbd>+<kbd
+                    class="acc-kbd">1</kbd></div>
+              </article>
+            </div>
+          </div>
+        </details>
+
+        <!-- ATALHOS POR VOZ -->
+        <details class="acc-card">
+          <summary class="acc-card__summary" tabindex="0" aria-controls="acc-list-voz" aria-expanded="false">
+            <span class="acc-card__title">ATALHOS POR VOZ</span><span class="acc-card__chev" aria-hidden="true">▾</span>
+          </summary>
+          <div id="acc-list-voz" class="acc-card__body">
+            <div class="acc-grid" role="list" aria-label="Lista de comandos por voz">
+              <article class="acc-item" role="listitem" tabindex="0"
+                aria-label="Selecionar arquivo. Exemplos em três idiomas.">
+                <div class="acc-item__acao">Selecionar arquivo</div>
+                <div class="acc-item__ex">
+                  <strong>Exemplos:</strong>
+                  <br>
+                  PT-BR <span class="acc-kbd">selecionar arquivo</span>
+                  <br>
+                  EN <span class="acc-kbd">select file</span>
+                  <br>
+                  ES <span class="acc-kbd">seleccionar archivo</span>
+                </div>
+              </article>
+
+              <article class="acc-item" role="listitem" tabindex="0"
+                aria-label="Abrir menu de acessibilidade. Exemplos em três idiomas.">
+                <div class="acc-item__acao">Abrir menu de acessibilidade</div>
+                <div class="acc-item__ex">
+                  <strong>Exemplos:</strong>
+                  <br>
+                  PT-BR <span class="acc-kbd">abrir menu</span>
+                  <br>
+                  EN <span class="acc-kbd">open menu</span>
+                  <br>
+                  ES <span class="acc-kbd">abrir menú</span>
+                </div>
+              </article>
+
+              <article class="acc-item" role="listitem" tabindex="0"
+                aria-label="Fechar menu de acessibilidade. Exemplos em três idiomas.">
+                <div class="acc-item__acao">Fechar menu de acessibilidade</div>
+                <div class="acc-item__ex">
+                  <strong>Exemplos:</strong>
+                  <br>
+                  PT-BR <span class="acc-kbd">fechar menu</span>
+                  <br>
+                  EN <span class="acc-kbd">close menu</span>
+                  <br>
+                  ES <span class="acc-kbd">cerrar menú</span>
+                </div>
+              </article>
+
+              <article class="acc-item" role="listitem" tabindex="0" aria-label="Converter. Exemplos em três idiomas.">
+                <div class="acc-item__acao">Converter</div>
+                <div class="acc-item__ex">
+                  <strong>Exemplos:</strong>
+                  <br>
+                  PT-BR <span class="acc-kbd">converter</span>
+                  <br>
+                  EN <span class="acc-kbd">convert</span>
+                  <br>
+                  ES <span class="acc-kbd">convertir</span>
+                </div>
+              </article>
+
+              <article class="acc-item" role="listitem" tabindex="0"
+                aria-label="Converter na voz masculina. Exemplos em três idiomas.">
+                <div class="acc-item__acao">Converter na voz masculina</div>
+                <div class="acc-item__ex">
+                  <strong>Exemplos:</strong>
+                  <br>
+                  PT-BR <span class="acc-kbd">converter voz masculina</span>
+                  <br>
+                  EN <span class="acc-kbd">convert to male voice</span>
+                  <br>
+                  ES <span class="acc-kbd">convertir a voz masculina</span>
+                </div>
+              </article>
+
+              <article class="acc-item" role="listitem" tabindex="0"
+                aria-label="Converter na voz feminina. Exemplos em três idiomas.">
+                <div class="acc-item__acao">Converter na voz feminina</div>
+                <div class="acc-item__ex">
+                  <strong>Exemplos:</strong>
+                  <br>
+                  PT-BR <span class="acc-kbd">converter voz feminina</span>
+                  <br>
+                  EN <span class="acc-kbd">convert to female voice</span>
+                  <br>
+                  ES <span class="acc-kbd">convertir a voz femenina</span>
+                </div>
+              </article>
+
+              <article class="acc-item" role="listitem" tabindex="0"
+                aria-label="Play / Pause / Parar. Exemplos em três idiomas.">
+                <div class="acc-item__acao">Play / Pause / Parar</div>
+                <div class="acc-item__ex">
+                  <strong>Exemplos:</strong>
+                  <br>
+                  PT-BR <span class="acc-kbd">tocar</span>
+                  <br>
+                  EN <span class="acc-kbd">play</span>
+                  <br>
+                  ES <span class="acc-kbd">reproducir</span>
+                </div>
+              </article>
+
+              <article class="acc-item" role="listitem" tabindex="0"
+                aria-label="Silenciar (mute). Exemplos em três idiomas.">
+                <div class="acc-item__acao">Silenciar (mute)</div>
+                <div class="acc-item__ex">
+                  <strong>Exemplos:</strong>
+                  <br>
+                  PT-BR <span class="acc-kbd">silenciar</span>
+                  <br>
+                  EN <span class="acc-kbd">mute</span>
+                  <br>
+                  ES <span class="acc-kbd">silenciar</span>
+                </div>
+              </article>
+
+              <article class="acc-item" role="listitem" tabindex="0"
+                aria-label="Aumentar volume. Exemplos em três idiomas.">
+                <div class="acc-item__acao">Aumentar volume</div>
+                <div class="acc-item__ex">
+                  <strong>Exemplos:</strong>
+                  <br>
+                  PT-BR <span class="acc-kbd">aumentar volume</span>
+                  <br>
+                  EN <span class="acc-kbd">turn up</span>
+                  <br>
+                  ES <span class="acc-kbd">subir volumen</span>
+                </div>
+              </article>
+
+              <article class="acc-item" role="listitem" tabindex="0"
+                aria-label="Repetir / Loop. Exemplos em três idiomas.">
+                <div class="acc-item__acao">Repetir / Loop</div>
+                <div class="acc-item__ex">
+                  <strong>Exemplos:</strong>
+                  <br>
+                  PT-BR <span class="acc-kbd">repetir</span>
+                  <br>
+                  EN <span class="acc-kbd">loop</span>
+                  <br>
+                  ES <span class="acc-kbd">repetir</span>
+                </div>
+              </article>
+
+              <article class="acc-item" role="listitem" tabindex="0"
+                aria-label="Remover anexo e voltar ao início. Exemplos em três idiomas.">
+                <div class="acc-item__acao">Remover anexo e voltar ao início</div>
+                <div class="acc-item__ex">
+                  <strong>Exemplos:</strong>
+                  <br>
+                  PT-BR <span class="acc-kbd">remover anexo</span>
+                  <br>
+                  EN <span class="acc-kbd">remove attachment</span>
+                  <br>
+                  ES <span class="acc-kbd">quitar adjunto</span>
+                </div>
+              </article>
+
+              <article class="acc-item" role="listitem" tabindex="0"
+                aria-label="Baixar áudio. Exemplos em três idiomas.">
+                <div class="acc-item__acao">Baixar áudio</div>
+                <div class="acc-item__ex">
+                  <strong>Exemplos:</strong>
+                  <br>
+                  PT-BR <span class="acc-kbd">baixar áudio</span>
+                  <br>
+                  EN <span class="acc-kbd">download audio</span>
+                  <br>
+                  ES <span class="acc-kbd">descargar audio</span>
+                </div>
+              </article>
+            </div>
+          </div>
+        </details>
+      </div>
+      <div class="ac-footer">
+        <button type="button" class="ac-reset" disabled>Restaurar Padrões</button>
+      </div>
+    </div>
+  </section>
+
+  <script type="module" src="{{ url_for('static', filename='js/acessibilidade.js') }}"></script>
+  <script type="module" src="{{ url_for('static', filename='js/atalhos.js') }}"></script>
+  <script type="module" src="{{ url_for('static', filename='js/modo-escuro.js') }}"></script>
+
+  <!--   <script>
+    document.addEventListener('DOMContentLoaded', function () {
+      document.documentElement.classList.remove('a11y-prepaint');
+    });
+  </script> -->
+</body>
+
+</html>
